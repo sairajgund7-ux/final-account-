@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Final Accounts — Trial Balance → Trading / P&L / Balance Sheet</title>
+<style>
+  :root{
+    --bg:#f3f6fb; --card:#fff; --accent:#1167b1; --muted:#6b7280;
+  }
+  body{font-family:Inter,system-ui,Arial; background:var(--bg); margin:0; padding:24px;}
+  h1{color:var(--accent); text-align:center; margin-bottom:8px;}
+  .wrap{max-width:1100px; margin:12px auto;}
+  .card{background:var(--card); border-radius:10px; padding:16px; box-shadow:0 6px 18px rgba(15,23,42,0.06); margin-bottom:18px;}
+  .row{display:flex; gap:12px; align-items:center; flex-wrap:wrap;}
+  label{font-size:13px; color:var(--muted); margin-right:8px;}
+
+  /* Trial balance table */
+  table{width:100%; border-collapse:collapse; margin-top:12px;}
+  th,td{border:5px solid #e6edf6; padding:5px; text-align:left; font-size:14px;}
+  th{background:#f7fbff; color:#0b3a66;}
+  input[type="text"], input[type="number"], select{
+    width:100%; padding:6px 8px; box-sizing:border-box; border-radius:6px; border:1px solid #d3e1f6;
+    font-size:14px;
+  }
+.navbar a {
+    background: linear-gradient(135deg, #8d4aa1, #6a1b9a);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 25px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 15px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    display: inline-block;
+}
+
+.navbar a:hover {
+    background: linear-gradient(135deg, #6a1b9a, #4a148c);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+}
+  .controls{display:flex; gap:8px; margin-top:12px;}
+  button{background:var(--accent); color:#fff; border:none; padding:10px 14px; border-radius:8px; cursor:pointer; font-weight:600;}
+  button.secondary{background:#e6eef9; color:var(--accent); border:1px solid #d7e8fb;}
+  .small{font-size:13px; padding:7px 10px;}
+
+  /* output tables */
+  .accounts{display:grid; grid-template-columns:repeat(3,1fr); gap:14px;}
+  .account-card{background:#fff; padding:14px; border-radius:8px; border:1px solid #eef6ff;}
+  .account-card h3{margin:0 0 8px 0; color:var(--accent);}
+  .center{ text-align:center; }
+
+  /* two column particular/amount layout rows */
+  .two-col{display:flex; justify-content:space-between; gap:8px;}
+  .two-col div{flex:1;}
+
+  .totals{font-weight:700; border-top:2px solid #e8f2ff; margin-top:8px; padding-top:8px;}
+  .balanced{color:green; font-weight:700; text-align:center; margin-top:10px;}
+  .not-balanced{color:#c62828; font-weight:700; text-align:center; margin-top:10px;}
+
+  @media(max-width:980px){
+    .accounts{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+  <div class="navbar">
+    <a href="index.html">Back</a>
+    
+</div>
+  <div class="wrap">
+    <h1>Final Accounts Generator</h1>
+
+    <!-- TRIAL BALANCE INPUT -->
+    <div class="card">
+      
+      <p style="color:var(--muted); margin:6px 0 0 0;">Fill particulars and either Debit or Credit (or both 0). Use the Type dropdown to override classification if needed.</p>
+
+      <table id="trialTable">
+        <thead>
+          <tr>
+            <th style="width:48%;">Particulars</th>
+            <th style="width:14%;">Debit (₹)</th>
+            <th style="width:14%;">Credit (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- 20 pre-rendered rows -->
+        </tbody>
+        <tfoot>
+  <tr>
+    <td style="text-align:right; font-weight:700;">Totals</td>
+    <td id="totalDebit" style="text-align:right; font-weight:700;">0</td>
+    <td id="totalCredit" style="text-align:right; font-weight:700;">0</td>
+  </tr>
+</tfoot>
+
+      </table>
+
+      <div class="controls">
+        <button onclick="addEmptyRow()" class="small">Add Row</button>
+        <button onclick="generateAll()" class="small">Generate Accounts</button>
+        <button onclick="clearAll()" class="small secondary">Clear All</button>
+      </div>
+    </div>
+
+    <!-- OUTPUT -->
+    <div class="accounts">
+      <div class="account-card" id="tradingCard">
+        <h3 class="center">Trading Account</h3>
+        <table id="tradingOut">
+          <thead><tr><th>Debit Particular</th><th>Amount (₹)</th><th>Credit Particular</th><th>Amount (₹)</th></tr></thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+
+      <div class="account-card" id="pnlCard">
+        <h3 class="center">Profit &amp; Loss Account</h3>
+        <table id="pnlOut">
+          <thead><tr><th>Debit Particular</th><th>Amount (₹)</th><th>Credit Particular</th><th>Amount (₹)</th></tr></thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+
+      <div class="account-card" id="bsCard">
+        <h3 class="center">Balance Sheet</h3>
+        <table id="bsOut">
+          <thead><tr><th>Liabilities</th><th>Amount (₹)</th><th>Assets</th><th>Amount (₹)</th></tr></thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div id="statusMsg"></div>
+  </div>
+
+<script>
+/* ---------------------------
+  Helper: prefill 20 rows
+   --------------------------- */
+const defaultRows = 
+[
+  ["Opening Stock", "50000", ""],
+  ["Purchases", "100000", ""],
+  ["Wages", "10000", ""],
+  ["Carriage Inwards", "5000", ""],
+  ["Rent", "8000", ""],
+  ["Salaries", "12000", ""],
+  ["Insurance", "2000", ""],
+  ["Furniture", "25000", ""],
+  ["Machinery", "60000", ""],
+  ["Cash", "40000", ""],
+  ["Debtors", "12000", ""],
+  ["Discount Allowed", "1500", ""],
+  ["Electricity", "3000", ""],
+  ["Misc Expenses", "1000", ""],
+
+  ["Sales", "", "150000"],
+  ["Creditors", "", "20000"],
+  ["Capital", "", "100000"],
+  ["Discount Received", "", "2000"],
+  ["Closing Stock", "", "57500"]
+]
+
+
+const trialTbody = document.querySelector("#trialTable tbody");
+function createRow(particular="", debit="", credit="", type="auto"){
+  const tr = document.createElement("tr");
+
+  const tdP = document.createElement("td");
+  const inpP = document.createElement("input"); inpP.type="text"; inpP.value = particular; inpP.placeholder="Particular";
+  tdP.appendChild(inpP);
+
+  const tdD = document.createElement("td");
+  const inpD = document.createElement("input"); inpD.type="number"; inpD.min="0"; inpD.value = debit;
+  tdD.appendChild(inpD);
+
+  const tdC = document.createElement("td");
+  const inpC = document.createElement("input"); inpC.type="number"; inpC.min="0"; inpC.value = credit;
+  tdC.appendChild(inpC);
+
+
+
+  tr.appendChild(tdP); tr.appendChild(tdD); tr.appendChild(tdC);
+  trialTbody.appendChild(tr);
+
+  // update totals on change
+    [inpD, inpC, inpP].forEach(el=>{
+    el.addEventListener("input", updateTotals);
+  });
+}
+
+function prefill() {
+  trialTbody.innerHTML = "";
+  for(let i=0;i<20;i++){
+    const r = defaultRows[i] || ["","",""];
+    createRow(r[0], r[1], r[2], "auto");
+  }
+  updateTotals();
+}
+
+/* ---------------------------
+  Table controls
+   --------------------------- */
+function addEmptyRow(){
+  createRow("","","","auto");
+  updateTotals();
+}
+function clearAll(){
+  if(!confirm("Clear all rows?")) return;
+  trialTbody.innerHTML="";
+  
+// add 10 empty rows
+  for(let i = 0; i < 10; i++){
+    createRow("","","");
+  }
+
+  updateTotals();
+
+  // clear outputs
+  document.querySelector("#tradingOut tbody").innerHTML = "";
+  document.querySelector("#pnlOut tbody").innerHTML = "";
+  document.querySelector("#bsOut tbody").innerHTML = "";
+  document.querySelector("#statusMsg").innerHTML = "";
+}
+
+
+/* ---------------------------
+  Totals for Trial Balance
+   --------------------------- */
+function updateTotals(){
+  let tD=0,tC=0;
+  const rows = trialTbody.querySelectorAll("tr");
+  rows.forEach(row=>{
+    const d = Number(row.cells[1].querySelector("input").value)||0;
+    const c = Number(row.cells[2].querySelector("input").value)||0;
+    tD += d; tC += c;
+  });
+  document.getElementById("totalDebit").textContent = tD;
+  document.getElementById("totalCredit").textContent = tC;
+}
+
+/* ---------------------------
+  Classification keywords (case-insensitive)
+   and generator logic
+   --------------------------- */
+const keywords = {
+  trading: ["opening stock","purchases","purchase","sales","wages","carriage inward","returns inwards","returns outwards","closing stock","direct expenses","wages","custom duty","wages and salaries","factory lighting","primary packing charges","factory rent","factory insurance","Gross profit","goods lost in accident","goods lost by fire","goods distributed as free sample","goods withdrawn by partner","Gross loss","goods lost by theft","sales","dock charges","freight"],
+  pnl: ["rent","salaries","insurance","commission","discount allowed","discount","discount allowed","electricity","misc expenses","advertisement","clerk salart","office salary","telephone expenses","manager salary","office rent","printing and stationery","postage and courier","courier","postage","electricity","legal charges","audit fees","insurance","depreciatin","bank charges","repair","advertisement ","salesman salary","carriage outward","packing expenses","delivery charges","bad debts","provision for doubtfull debts","interest on loan","rent recieved"],
+  assets: ["land","building","machinery","furniture","fixtures","plants","tools","vehicles","vehicle","computer","books","equipment","goodwill","patent","copyright","trademark","cash in hand","cash at bank","debtors","bills receivable","closing stock","prepaid expenses","investments","long term investments","short term investments","stock in trade","inventory","raw materials","work in progress","finished goods","advances to suppliers","loans and advances","security deposits","deposit with electricity board","bank balance","fixed deposit","accrued income","income receivable","interest receivable","commission receivable","rent receivable","outstanding income","advance tax","tds receivable","input gst","preliminary expenses","deferred revenue expenditure","leasehold property","freehold property","office equipment","factory equipment","motor car","car","truck","godown","warehouse","software","website development cost","brand value"
+],
+  liabilities: ["creditors","trade creditors","accounts payable","bills payable","bank overdraft","bank loan","term loan","short term loan","long term loan","secured loan","unsecured loan","mortgage loan","loan from bank","loan from partner","loan from director","outstanding expenses","outstanding salary","outstanding wages","outstanding rent","outstanding electricity","accrued expenses","expenses payable","interest payable","commission payable","rent payable","salary payable","wages payable","provision for tax","provision for doubtful debts","provision for depreciation","advance received","income received in advance","unearned income","advance from customers","customer advances","security received","gst payable","output gst","tds payable","pf payable","esi payable","dividend payable","capital","drawings"]
+};
+function classifyAuto(name){
+  const n = name.trim().toLowerCase();
+  if(!n) return "Balance Sheet";
+  for(const k of keywords.trading) if(n.includes(k)) return "Trading";
+  for(const k of keywords.pnl) if(n.includes(k)) return "P&L";
+  for(const k of keywords.assets) if(n.includes(k)) return "Balance Sheet";
+  for(const k of keywords.liabilities) if(n.includes(k)) return "Balance Sheet";
+  // default
+  return "Balance Sheet";
+}
+
+function generateAll(){
+  // read rows
+  const rows = [...trialTbody.querySelectorAll("tr")];
+  const tradingDr = [], tradingCr = [];
+  const pnlDr = [], pnlCr = [];
+  const bsAssets = [], bsLiabilities = [];
+
+  rows.forEach(row=>{
+    const part = row.cells[0].querySelector("input").value.trim();
+    const dr = Number(row.cells[1].querySelector("input").value)||0;
+    const cr = Number(row.cells[2].querySelector("input").value)||0;
+     
+
+    const type = classifyAuto(part);
+
+
+    // push item to appropriate list; for Trading and P&L we need to consider debit vs credit
+    if(type === "Trading"){
+      if(dr>0) tradingDr.push({part,amt:dr});
+      if(cr>0) tradingCr.push({part,amt:cr});
+    } else if(type === "P&L"){
+      if(dr>0) pnlDr.push({part,amt:dr});
+      if(cr>0) pnlCr.push({part,amt:cr});
+    } else if(type === "Balance Sheet") {
+
+  if (dr > 0 && cr > 0) {
+    // rare case: split
+    bsAssets.push({ part, amt: dr });
+    bsLiabilities.push({ part, amt: cr });
+  } 
+  else if (dr > 0) {
+    bsAssets.push({ part, amt: dr });
+  } 
+  else if (cr > 0) {
+    bsLiabilities.push({ part, amt: cr });
+  }
+
+}
+
+  });
+
+  // Special handling: Closing Stock often included — put to trading (credit) and asset side
+  // If a row named "closing stock" exists with a value, move accordingly
+  // Also include Opening Stock (already in trading)
+  // Compute gross profit = tradingCr - tradingDr
+  const sum = arr => arr.reduce((s,x)=>s + (x.amt||0), 0);
+
+  // Find if closing stock present in bsAssets (user may have entered as asset)
+  let closingStock = 0;
+  bsAssets.forEach((it,i)=>{
+    if(it.part.toLowerCase().includes("closing stock")){
+      closingStock += it.amt;
+      // keep it as asset too
+    }
+  });
+
+  const tradingDrTotal = sum(tradingDr), tradingCrTotal = sum(tradingCr) + closingStock; // closing stock on credit side of trading
+  const gross = tradingCrTotal - tradingDrTotal;
+
+  if(gross > 0){
+    // gross profit goes to P&L credit (profit)
+    pnlCr.push({part:"Gross Profit (b/d)", amt: gross});
+  } else if(gross < 0){
+    pnlDr.push({part:"Gross Loss (b/d)", amt: Math.abs(gross)});
+  }
+
+  const pnlDrTotal = sum(pnlDr), pnlCrTotal = sum(pnlCr);
+  const net = pnlCrTotal - pnlDrTotal;
+
+  if(net > 0){
+    // net profit goes to balance sheet (liabilities side increases capital)
+    bsLiabilities.push({part:"Net Profit", amt: net});
+  } else if(net < 0){
+    bsAssets.push({part:"Net Loss", amt: Math.abs(net)});
+  }
+
+  // Totals for output
+  const tradingDrTotalFinal = sum(tradingDr);
+  const tradingCrTotalFinal = sum(tradingCr) + closingStock;
+
+  const pnlDrTotalFinal = sum(pnlDr);
+  const pnlCrTotalFinal = sum(pnlCr);
+
+  const bsAssetsTotal = sum(bsAssets);
+  const bsLiabTotal = sum(bsLiabilities);
+
+  // Render outputs
+  renderTwoColumnTable("tradingOut", tradingDr, tradingCr, tradingDrTotalFinal, tradingCrTotalFinal, "Gross " + (gross>=0 ? "Profit":"Loss"), Math.abs(gross));
+  renderTwoColumnTable("pnlOut", pnlDr, pnlCr, pnlDrTotalFinal, pnlCrTotalFinal, "Net " + (net>=0 ? "Profit":"Loss"), Math.abs(net));
+  renderBalanceSheet("bsOut", bsLiabilities, bsAssets, bsLiabTotal, bsAssetsTotal);
+
+  // status
+  const status = document.getElementById("statusMsg");
+  if(Math.round(bsAssetsTotal) === Math.round(bsLiabTotal)){
+    status.innerHTML = `<p class="balanced">Balance Sheet Balanced ✅ (Assets ₹${bsAssetsTotal} = Liabilities ₹${bsLiabTotal})</p>`;
+  } else {
+    status.innerHTML = `<p class="not-balanced">Not Balanced ⚠️ — Assets ₹${bsAssetsTotal} , Liabilities ₹${bsLiabTotal}</p>`;
+  }
+}
+
+/* ---------------------------
+  Render functions
+   --------------------------- */
+function renderTwoColumnTable(tableId, leftArr, rightArr, leftTot, rightTot, footLabel, footVal){
+  const t = document.getElementById(tableId);
+  const tbody = t.querySelector("tbody"); const tfoot = t.querySelector("tfoot");
+  tbody.innerHTML = ""; tfoot.innerHTML = "";
+
+  const max = Math.max(leftArr.length, rightArr.length);
+  for(let i=0;i<max;i++){
+    const l = leftArr[i] || {part:"", amt:""};
+    const r = rightArr[i] || {part:"", amt:""};
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${l.part||""}</td><td style="text-align:right">${l.amt?formatNum(l.amt):""}</td><td>${r.part||""}</td><td style="text-align:right">${r.amt?formatNum(r.amt):""}</td>`;
+    tbody.appendChild(tr);
+  }
+
+  // totals row
+  const trf = document.createElement("tr");
+  trf.className="totals";
+  trf.innerHTML = `<td style="font-weight:700">Total</td><td style="text-align:right;font-weight:700">${formatNum(leftTot)}</td><td style="font-weight:700">Total</td><td style="text-align:right;font-weight:700">${formatNum(rightTot)}</td>`;
+  tfoot.appendChild(trf);
+
+  // foot: gross/net row (spanning)
+  if(footVal !== undefined){
+    const trg = document.createElement("tr");
+    trg.innerHTML = `<td colspan="4" style="text-align:center;padding-top:8px;"><strong>${footLabel}: ₹${formatNum(footVal)}</strong></td>`;
+    tfoot.appendChild(trg);
+  }
+}
+
+function renderBalanceSheet(id, liabArr, assetArr, liabTot, assetTot){
+  const t = document.getElementById(id);
+  const tbody = t.querySelector("tbody"); const tfoot = t.querySelector("tfoot");
+  tbody.innerHTML = ""; tfoot.innerHTML = "";
+
+  const max = Math.max(liabArr.length, assetArr.length);
+  for(let i=0;i<max;i++){
+    const l = liabArr[i] || {part:"", amt:""};
+    const a = assetArr[i] || {part:"", amt:""};
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${l.part||""}</td><td style="text-align:right">${l.amt?formatNum(l.amt):""}</td><td>${a.part||""}</td><td style="text-align:right">${a.amt?formatNum(a.amt):""}</td>`;
+    tbody.appendChild(tr);
+  }
+
+  const trf = document.createElement("tr");
+  trf.className="totals";
+  trf.innerHTML = `<td style="font-weight:700">Total Liabilities</td><td style="text-align:right;font-weight:700">${formatNum(liabTot)}</td><td style="font-weight:700">Total Assets</td><td style="text-align:right;font-weight:700">${formatNum(assetTot)}</td>`;
+  tfoot.appendChild(trf);
+}
+
+function formatNum(x){ return Number(x).toLocaleString('en-IN'); }
+
+/* ---------------------------
+  Init
+   --------------------------- */
+prefill();
+generateAll(); // generate initially with defaults
+</script>
+</body>
+</html>

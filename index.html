@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About & Rules | Final Accounts Generator</title>
+
+<style>
+
+:root{
+    --bg:#eef3f9;
+    --card:#ffffff;
+    --accent:#0f4c81;
+    --lightAccent:#dbeafe;
+    --text:#1f2937;
+    --muted:#6b7280;
+}
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    font-family:Segoe UI, Arial, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    animation: fadeBody 1s ease-in;
+}
+
+/* ===== Animations ===== */
+
+@keyframes fadeBody{
+    from{opacity:0;}
+    to{opacity:1;}
+}
+
+@keyframes slideUp{
+    from{
+        opacity:0;
+        transform:translateY(40px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+@keyframes fadeInDown{
+    from{
+        opacity:0;
+        transform:translateY(-30px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+/* Navbar */
+.navbar{
+    background:var(--accent);
+    padding:15px;
+    text-align:center;
+    box-shadow:0 4px 10px rgba(0,0,0,0.1);
+    animation: fadeInDown 0.8s ease;
+}
+
+.navbar a {
+    background: linear-gradient(135deg, #8d4aa1, #6a1b9a);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 25px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 15px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    display: inline-block;
+}
+
+.navbar a:hover {
+    background: linear-gradient(135deg, #6a1b9a, #4a148c);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+}
+
+/* Hero Section */
+.hero{
+    text-align:center;
+    padding:40px 20px 20px 20px;
+    animation: slideUp 1s ease;
+}
+
+.hero h1{
+    margin:0;
+    font-size:32px;
+    color:var(--accent);
+}
+
+.hero p{
+    color:var(--muted);
+    margin-top:10px;
+    font-size:15px;
+}
+
+/* Container */
+.container{
+    max-width:1100px;
+    margin:20px auto 40px auto;
+    padding:0 20px;
+}
+
+/* Cards */
+.card{
+    background:var(--card);
+    padding:25px;
+    border-radius:12px;
+    box-shadow:0 6px 18px rgba(0,0,0,0.06);
+    margin-bottom:25px;
+    transition:0.4s ease;
+    animation: slideUp 1s ease;
+}
+
+.card:hover{
+    transform:translateY(-6px);
+    box-shadow:0 10px 25px rgba(0,0,0,0.1);
+}
+
+.card h2{
+    color:var(--accent);
+    margin-top:0;
+    border-left:5px solid var(--accent);
+    padding-left:10px;
+}
+
+.card ul{
+    padding-left:20px;
+    line-height:1.9;
+}
+
+.card p{
+    line-height:1.8;
+}
+
+/* Highlight Box */
+.note{
+    background:var(--lightAccent);
+    padding:15px;
+    border-radius:8px;
+    margin-top:15px;
+    font-size:14px;
+    animation: fadeBody 1.5s ease;
+}
+
+/* Footer */
+footer{
+    text-align:center;
+    padding:20px;
+    background:var(--accent);
+    color:white;
+    font-size:14px;
+    animation: fadeInDown 1s ease;
+}
+
+/* Responsive */
+@media(max-width:768px){
+    .navbar a{
+        display:block;
+        margin:8px 0;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="navbar">
+    <a href="main.html">Let's begin</a>
+    
+</div>
+
+<div class="hero">
+    <h1>Final Accounts Generator</h1>
+    <p>Professional Stand-Alone Web Application for Automatic Final Account Preparation</p>
+</div>
+
+<div class="container">
+
+    <!-- ABOUT SECTION -->
+    <div class="card">
+        <h2>1. What is Final Account</h2>
+        <p>
+            Final Accounts are the financial statements prepared at the end of an accounting year to determine the
+            overall performance and financial position of a business. They mainly consist of three parts: the Trading
+            Account, the Profit and Loss Account, and the Balance Sheet. The Trading Account is prepared first to
+            calculate the Gross Profit or Gross Loss by comparing sales with the cost of goods sold (such as purchases,
+            wages, and opening stock)
+        </p>
+
+        <p>
+            The Gross Profit is then transferred to the Profit and Loss Account, where all
+            indirect expenses (like salary, rent, electricity, and depreciation) and other incomes are considered to find the
+            Net Profit or Net Loss of the business. Finally, a Balance Sheet is prepared to show the financial position of
+            the business on a particular date, listing its assets and liabilities ensuring that both sides are equal.
+
+        </p>
+
+        <div class="note">
+            This project is developed for educational purposes to help students understand 
+            the structure and preparation of Final Accounts in a systematic and practical way.
+        </div>
+    </div>
+
+    <!-- RULES SECTION -->
+    <div class="card">
+        <h2>2. Rules & Regulations</h2>
+
+        <ul>
+            <li>Please enter proper Trial Balance data before generating accounts.</li>
+            <li>Debit amounts must be entered only in the Debit column.</li>
+            <li>Credit amounts must be entered only in the Credit column.</li>
+            <li>Do not enter the same amount in both Debit and Credit columns for one item.</li>
+            <li>All amounts must be positive numeric values only.</li>
+            <li>Do not use negative numbers.</li>
+            <li>Ensure correct spelling of account names for accurate classification.</li>
+            <li>Do not leave Particular name empty.</li>
+            <li>Ensure total Debit equals total Credit in Trial Balance before generating.</li>
+            <li>System classification is keyword-based; incorrect naming may affect grouping.</li>
+            <li>Closing Stock should be entered properly as per accounting standards.</li>
+            <li>This system does not store data permanently (No database integration).</li>
+            <li>User is responsible for verifying correctness of entered data.</li>
+            <li>This application is intended for academic and learning purposes only.</li>
+        </ul>
+
+        <div class="note">
+            If Trial Balance totals are not equal, the Balance Sheet may not balance. 
+            Please verify your entries carefully before generating Final Accounts.
+        </div>
+    </div>
+
+</div>
+
+<footer>
+© 2026 Final Accounts Generator 
+</footer>
+
+</body>
+</html>
